@@ -24,6 +24,7 @@ Mount `SpinTurbo::Assets` (serves `turbo.min.js` and the CSRF hook directly from
 ```ruby
 require "road"
 require "road/session"
+require "securerandom"
 require "spin_turbo"
 
 SECRET = ENV.fetch("SESSION_SECRET") # 32+ bytes
@@ -61,7 +62,7 @@ class App < Road
       status 422
       html "<p>Note cannot be blank</p>"
     else
-      item = "<li>#{Road.h(text)}</li>"
+      item = %(<li id="note_#{SecureRandom.hex(4)}">#{Road.h(text)}</li>)
       SpinTurbo.broadcast_append("notes", target: "notes", html: item)
       if SpinTurbo.turbo_stream?(req)
         SpinTurbo.stream_response(SpinTurbo.action("append", target: "notes", html: item))
@@ -73,6 +74,8 @@ class App < Road
 end
 ```
 
+Give each item an id. The sender gets it twice, in the answer and in the broadcast, and Turbo keeps one per id.
+
 See [examples/notes.rb](examples/notes.rb) for a complete runnable app.
 
 ## Forms and Turbo Drive
@@ -82,15 +85,15 @@ Turbo Drive is enabled by default, matching Turbo.
 - **Failed forms must answer `422`** (not `200`), and **successful forms should redirect with `303`** or answer with `SpinTurbo.stream_response(...)`. If a form submission answers `200` with plain HTML, Turbo Drive refuses the response (`Error: Form responses must redirect to another location` in the console) and leaves the page unchanged, so the visitor sees no validation errors.
 - **Turn off Turbo Drive** in one line if your app only wants live streams:
   ```erb
-  <%= SpinTurbo.script_tag(drive: false) %>
+  <%== SpinTurbo.script_tag(drive: false) %>
   ```
 - **Content-Security-Policy**: `SpinTurbo.script_tag` loads a versioned ES module file (`Cache-Control: public, max-age=31536000, immutable`) with no inline scripts, so it works under `script-src 'self'`. (Turbo's progress bar injects a `<style>` element unless `<meta name="csp-nonce">` or `style-src 'unsafe-inline'` is set.)
 
 ## Authorization and security
 
 - **Signing**: stream names are signed via `Road::Signed` with a key derived specifically for `spin-turbo.stream.v1` and purpose `"turbo_stream"`. A stream signature cannot pass as a `Road::SignedCookies` session cookie, nor the other way round.
-- **Origin check**: `SpinTurbo.cable` checks the `Origin` header against the request's own origin by default and answers `403` to other origins. Pass `origin: "https://app.example"` (or an Array) to override.
-- **Per-visitor access**: a signed stream name proves the page was given it, not that the visitor may still listen. Subclass `SpinTurbo::Connection` and override `allow_stream?`:
+- **Origin check**: `SpinTurbo.cable` checks the `Origin` header against the request's own origin by default and answers `403` to other origins. Behind a proxy that ends TLS, send `X-Forwarded-Proto: https`, or live updates get that 403 too. Pass `origin: "https://app.example"` (or an Array) to override.
+- **Per-visitor access**: a signed stream name proves the page was given it, not that the visitor may still listen. Subclass `SpinTurbo::Connection` and override `allow_stream?`. It is asked once, when a page subscribes. To cut off someone already listening, also override Road's `alive?`, which is asked at every ping:
 
 ```ruby
 class AppCable < SpinTurbo::Connection
@@ -125,21 +128,39 @@ All 8 Turbo Stream actions are supported:
 - `SpinTurbo.broadcast_remove(stream, target:)`
 - `SpinTurbo.broadcast_refresh(stream)`
 
-`spin-turbo` has no dependency on Spinoff. In a Spinoff 0.14+ model, broadcast from `after_*_commit` callbacks so nothing is sent if a transaction rolls back:
+`spin-turbo` has no dependency on Spinoff. In a Spinoff 0.14+ model, broadcast from the methods that run after the commit, so nothing is sent if a transaction rolls back:
 
 ```ruby
 class Comment < Spinoff::Model
-  after_create_commit do
+  def after_create_commit
     SpinTurbo.broadcast_append("article:#{article_id}", target: "comments", html: Views.comment(comment: self))
   end
 
-  after_destroy_commit do
+  def after_destroy_commit
     SpinTurbo.broadcast_remove("article:#{article_id}", target: "comment_#{id}")
   end
 end
 ```
 
-Under `Road::Server` with `WORKERS=N`, `Road.broadcast` forwards messages across worker processes automatically. Under Puma with multiple workers, broadcasts stay inside the worker process that sent them (use a single worker or an external pubsub broker).
+An element can be up to 64 KiB. A larger one is replaced by a refresh, with a warning in the log.
+
+Under `Road::Server` with `WORKERS=N`, `Road.broadcast` forwards messages across worker processes automatically. Under Puma with multiple workers, broadcasts stay inside the worker process that sent them (use a single worker).
+
+Background work that runs in `server.every` reaches every page. A job worker started as a separate program does not: save the change, and let the server broadcast it.
+
+### Refreshing whole pages
+
+`broadcast_refresh` asks each listening page to load itself again. Pass the request's id, so that the page that made the change is not refreshed twice:
+
+```ruby
+SpinTurbo.broadcast_refresh("board", request_id: SpinTurbo.request_id)
+```
+
+To change only what differs and keep the scroll position, add Turbo's own tags to the page: `<meta name="turbo-refresh-method" content="morph">` and `<meta name="turbo-refresh-scroll" content="preserve">`.
+
+### After a lost connection
+
+Pages reconnect by themselves, for example after a deploy, but what was sent meanwhile is gone. `script_tag(refresh_on_reconnect: true)` refreshes the page once when it is back. A form being filled in is lost, unless the page uses morphing and marks it `data-turbo-permanent`.
 
 ## Updating Turbo
 
@@ -149,9 +170,9 @@ Under `Road::Server` with `WORKERS=N`, `Road.broadcast` forwards messages across
 bin/update-turbo /path/to/turbo.min.js 8.0.23
 ```
 
-## Out of scope
+## Not included
 
-Page refresh morphing beyond sending `broadcast_refresh`, broadcasting from background jobs, Stimulus, cross-host or Puma multi-worker pubsub, and guaranteed offline delivery (a tab that was offline reloads).
+Stimulus works as usual, from your own files. Broadcasting between Puma workers or several servers, and delivery that survives a lost connection, are not offered.
 
 ## Verify
 

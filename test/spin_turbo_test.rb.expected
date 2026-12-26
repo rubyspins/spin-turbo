@@ -34,7 +34,10 @@ ok   broadcast replace: "<turbo-stream action=\"replace\" target=\"el\"><templat
 ok   broadcast update: "<turbo-stream action=\"update\" target=\"el\"><template><p>u</p></template></turbo-stream>"
 ok   broadcast remove: "<turbo-stream action=\"remove\" target=\"el\"></turbo-stream>"
 ok   broadcast refresh: "<turbo-stream action=\"refresh\"></turbo-stream>"
-ok   unsubscribed receives nothing: 13
+ok   refresh names its request: "<turbo-stream action=\"refresh\" request-id=\"a&quot;b\"></turbo-stream>"
+ok   15 KB broadcast arrives whole: true
+ok   over the limit becomes a refresh: "<turbo-stream action=\"refresh\"></turbo-stream>"
+ok   unsubscribed receives nothing: 16
 ok   cross-origin cable 403: 403
 ok   cross-port cable 403: 403
 ok   same-origin cable upgrades: true
@@ -48,12 +51,15 @@ ok   turbo-stream body: "<turbo-stream action=\"append\" target=\"items\"><templ
 ok   html form redirects 303: 303
 ok   script_tag default: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.1.0-turbo-8.0.23.js\"></script>"
 ok   script_tag drive false: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.1.0-turbo-8.0.23.js\" data-turbo-drive=\"false\"></script>"
+ok   script_tag refresh on reconnect: true
 ok   script_tag custom prefix: "<script type=\"module\" src=\"/a&quot;b/spin-turbo-0.1.0-turbo-8.0.23.js\"></script>"
 ok   turbo asset 200: 200
 ok   turbo asset content-type: "application/javascript; charset=utf-8"
 ok   turbo asset cache-control: "public, max-age=31536000, immutable"
 ok   turbo asset version banner: true
 ok   turbo asset sha256 matches: "16b926211f18ab2744bfb37073038c36fe3a91e0a4a8a007f8a807b542377208"
+ok   turbo asset gzipped: [200, "gzip", "accept-encoding", true]
+ok   plain without accept-encoding: nil
 ok   client asset 200: 200
 ok   client asset content-type: "application/javascript; charset=utf-8"
 ok   client asset cache-control: "public, max-age=31536000, immutable"

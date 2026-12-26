@@ -30,7 +30,8 @@ Gem::Specification.new do |spec|
     *Dir.glob("vendor/turbo/*", base: __dir__).sort,
   ].uniq
   spec.require_paths = ["lib"]
-  spec.add_dependency "spin-road", ">= 0.12.0", "< 1"
+  # TODO before the first release: ">= 0.13.0", the first with Road::Broadcast::MAX. spin.toml too.
+  spec.add_dependency "spin-road", ">= 0.12.4", "< 1"
   # rbs -I sig validate checks the signatures in sig/ (bin/verify runs it).
   spec.add_development_dependency "rbs", ">= 3.4", "< 5"
 end

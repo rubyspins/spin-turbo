@@ -211,6 +211,16 @@ check.call("broadcast remove", JSON.parse(sock.sent.last)["message"], '<turbo-st
 SpinTurbo.broadcast_refresh("room:1")
 check.call("broadcast refresh", JSON.parse(sock.sent.last)["message"], '<turbo-stream action="refresh"></turbo-stream>')
 
+SpinTurbo.broadcast_refresh("room:1", request_id: 'a"b')
+check.call("refresh names its request", JSON.parse(sock.sent.last)["message"], '<turbo-stream action="refresh" request-id="a&quot;b"></turbo-stream>')
+
+long = "雪" * 5000
+SpinTurbo.broadcast_append("room:1", target: "list", html: long)
+check.call("15 KB broadcast arrives whole", JSON.parse(sock.sent.last)["message"].include?(long), true)
+
+SpinTurbo.broadcast_append("room:1", target: "list", html: "x" * 70_000)
+check.call("over the limit becomes a refresh", JSON.parse(sock.sent.last)["message"], '<turbo-stream action="refresh"></turbo-stream>')
+
 before_count = sock.sent.length
 conn.received(sock, JSON.generate({ "command" => "unsubscribe", "identifier" => valid_id }))
 SpinTurbo.broadcast_append("room:1", target: "list", html: "<p>ignored</p>")
@@ -266,6 +276,7 @@ check.call("html form redirects 303", st_html, 303)
 # 5. Assets, script_tag, and Turbo checksum/version integrity
 check.call("script_tag default", SpinTurbo.script_tag, %(<script type="module" src="/spin-turbo/spin-turbo-#{SpinTurbo::VERSION}-turbo-#{SpinTurbo::TURBO_VERSION}.js"></script>))
 check.call("script_tag drive false", SpinTurbo.script_tag(drive: false), %(<script type="module" src="/spin-turbo/spin-turbo-#{SpinTurbo::VERSION}-turbo-#{SpinTurbo::TURBO_VERSION}.js" data-turbo-drive="false"></script>))
+check.call("script_tag refresh on reconnect", SpinTurbo.script_tag(refresh_on_reconnect: true).end_with?('.js" data-refresh-on-reconnect="true"></script>'), true)
 check.call("script_tag custom prefix", SpinTurbo.script_tag(prefix: '/a"b/'), %(<script type="module" src="/a&quot;b/spin-turbo-#{SpinTurbo::VERSION}-turbo-#{SpinTurbo::TURBO_VERSION}.js"></script>))
 
 st_turbo, hdr_turbo, body_turbo = http_call(TestApp, "GET", SpinTurbo.turbo_path)
@@ -274,6 +285,10 @@ check.call("turbo asset content-type", hdr_turbo["content-type"], "application/j
 check.call("turbo asset cache-control", hdr_turbo["cache-control"], SpinTurbo::ASSET_CACHE_CONTROL)
 check.call("turbo asset version banner", body_turbo.include?("Turbo #{SpinTurbo::TURBO_VERSION}"), true)
 check.call("turbo asset sha256 matches", OpenSSL::Digest.hexdigest("SHA256", body_turbo), SpinTurbo::TURBO_SHA256)
+
+st_zip, hdr_zip, body_zip = http_call(TestApp, "GET", SpinTurbo.turbo_path, headers: { "Accept-Encoding" => "gzip, br" })
+check.call("turbo asset gzipped", [st_zip, hdr_zip["content-encoding"], hdr_zip["vary"], body_zip.bytesize < 35_000], [200, "gzip", "accept-encoding", true])
+check.call("plain without accept-encoding", hdr_turbo["content-encoding"], nil)
 
 st_client, hdr_client, body_client = http_call(TestApp, "GET", SpinTurbo.client_path)
 check.call("client asset 200", st_client, 200)

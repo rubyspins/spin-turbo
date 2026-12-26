@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "road"
+require "road/gzip"
 require_relative "turbo_js"
 
 module SpinTurbo
@@ -20,14 +21,13 @@ module SpinTurbo
 
   # Module script tag that loads Turbo and the same-origin CSRF hydration hook without
   # inline scripts (works under a strict Content-Security-Policy).
-  # Pass drive: false to turn off Turbo Drive while keeping Turbo Streams active.
-  def self.script_tag(prefix: DEFAULT_PREFIX, drive: true)
-    src = Road.h(client_path(prefix: prefix))
-    if drive
-      %(<script type="module" src="#{src}"></script>)
-    else
-      %(<script type="module" src="#{src}" data-turbo-drive="false"></script>)
-    end
+  # Pass drive: false to turn off Turbo Drive while keeping Turbo Streams active, and
+  # refresh_on_reconnect: true to load the page again when its connection comes back, for the
+  # updates it missed.
+  def self.script_tag(prefix: DEFAULT_PREFIX, drive: true, refresh_on_reconnect: false)
+    off = drive ? "" : ' data-turbo-drive="false"'
+    refresh = refresh_on_reconnect ? ' data-refresh-on-reconnect="true"' : ""
+    %(<script type="module" src="#{Road.h(client_path(prefix: prefix))}"#{off}#{refresh}></script>)
   end
 
   def self.client_js
@@ -90,9 +90,45 @@ module SpinTurbo
         if (template && template.content) hydrateCsrf(template.content);
       });
 
+      // A page misses what was sent while its connection was down. When it is back, and the page
+      // asked for it, refresh once, however many streams it has.
+      const connected = new WeakSet();
+      let refreshing = null;
+      new MutationObserver(function (changes) {
+        for (const { target } of changes) {
+          if (!target.hasAttribute("connected")) continue;
+          if (!connected.has(target)) {
+            connected.add(target);
+          } else if (document.querySelector('script[data-refresh-on-reconnect="true"]')) {
+            clearTimeout(refreshing);
+            refreshing = setTimeout(function () {
+              Turbo.renderStreamMessage('<turbo-stream action="refresh"></turbo-stream>');
+            }, 200);
+          }
+        }
+      }).observe(document.documentElement, { subtree: true, attributeFilter: ["connected"] });
+
       export { Turbo, cable };
     JS
   end
+
+  # Answers with a script, compressed once per process for clients that take gzip.
+  def self.serve(name, text)
+    app = Road
+    app.set_header "cache-control", ASSET_CACHE_CONTROL
+    app.set_header "vary", "accept-encoding"
+    if Road::Gzip.accepted?(app.header("accept-encoding"))
+      zipped = (GZIPPED[name] ||= Road::Gzip.compress(text).freeze)
+      unless zipped.empty?
+        app.set_header "content-encoding", "gzip"
+        text = zipped
+      end
+    end
+    app.res.file("application/javascript; charset=utf-8", text)
+    nil
+  end
+
+  GZIPPED = {}
 
   # Mountable Road sub-app serving the compiled-in Turbo and SpinTurbo JS modules with
   # immutable long-term caching. Works from a standalone native binary in an empty folder.
@@ -102,15 +138,11 @@ module SpinTurbo
   #   end
   class Assets < Road
     get "/#{SpinTurbo.turbo_filename}" do
-      set_header "cache-control", ASSET_CACHE_CONTROL
-      res.file("application/javascript; charset=utf-8", SpinTurbo.turbo_js)
-      nil
+      SpinTurbo.serve("turbo", SpinTurbo.turbo_js)
     end
 
     get "/#{SpinTurbo.client_filename}" do
-      set_header "cache-control", ASSET_CACHE_CONTROL
-      res.file("application/javascript; charset=utf-8", SpinTurbo.client_js)
-      nil
+      SpinTurbo.serve("client", SpinTurbo.client_js)
     end
   end
 end

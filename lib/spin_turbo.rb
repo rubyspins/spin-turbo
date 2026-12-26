@@ -2,6 +2,7 @@
 
 require "road"
 require "road/cable"
+require "road/broadcast"
 require_relative "spin_turbo/version"
 require_relative "spin_turbo/signer"
 require_relative "spin_turbo/connection"
@@ -40,8 +41,19 @@ module SpinTurbo
     %(<turbo-cable-stream-source channel="#{Road.h(channel)}" signed-stream-name="#{Road.h(signed)}"></turbo-cable-stream-source>)
   end
 
+  # Sends one element to every page listening to stream. One too large for Road.broadcast becomes a
+  # refresh: the row is already saved, so the pages can fetch what does not fit.
+  def self.publish(stream, element)
+    channel = channel_for(stream)
+    if channel.bytesize + element.bytesize + 8 > Road::Broadcast::MAX
+      warn "spin-turbo: #{element.bytesize} bytes for #{stream.inspect} is over the broadcast limit; sent a refresh instead"
+      element = action("refresh")
+    end
+    Road.broadcast(channel, element)
+  end
+
   # Builds one <turbo-stream> element. Escapes action and target; html is trusted caller markup.
-  def self.action(kind, target: nil, html: nil)
+  def self.action(kind, target: nil, html: nil, request_id: nil)
     name = kind.to_s
     raise ArgumentError, "action must be a non-empty String" if name.empty?
 
@@ -50,6 +62,7 @@ module SpinTurbo
       t = target.to_s
       attrs = %(#{attrs} target="#{Road.h(t)}") unless t.empty?
     end
+    attrs = %(#{attrs} request-id="#{Road.h(request_id)}") unless request_id.nil? || request_id.empty?
     if html.nil?
       %(<turbo-stream #{attrs}></turbo-stream>)
     else
@@ -58,36 +71,41 @@ module SpinTurbo
   end
 
   def self.broadcast_append(stream, target:, html:)
-    Road.broadcast(channel_for(stream), action("append", target: target, html: html))
+    publish(stream, action("append", target: target, html: html))
   end
 
   def self.broadcast_prepend(stream, target:, html:)
-    Road.broadcast(channel_for(stream), action("prepend", target: target, html: html))
+    publish(stream, action("prepend", target: target, html: html))
   end
 
   def self.broadcast_before(stream, target:, html:)
-    Road.broadcast(channel_for(stream), action("before", target: target, html: html))
+    publish(stream, action("before", target: target, html: html))
   end
 
   def self.broadcast_after(stream, target:, html:)
-    Road.broadcast(channel_for(stream), action("after", target: target, html: html))
+    publish(stream, action("after", target: target, html: html))
   end
 
   def self.broadcast_replace(stream, target:, html:)
-    Road.broadcast(channel_for(stream), action("replace", target: target, html: html))
+    publish(stream, action("replace", target: target, html: html))
   end
 
   def self.broadcast_update(stream, target:, html:)
-    Road.broadcast(channel_for(stream), action("update", target: target, html: html))
+    publish(stream, action("update", target: target, html: html))
   end
 
   def self.broadcast_remove(stream, target:)
-    Road.broadcast(channel_for(stream), action("remove", target: target))
+    publish(stream, action("remove", target: target))
   end
 
-  def self.broadcast_refresh(stream)
-    Road.broadcast(channel_for(stream), action("refresh"))
+  # Asks every listening page to load itself again. With the request_id of the request that made the
+  # change, the page that sent it does not refresh a second time.
+  def self.broadcast_refresh(stream, request_id: nil)
+    publish(stream, action("refresh", request_id: request_id))
   end
+
+  # The id Turbo gives each request it makes, or nil.
+  def self.request_id(req = Road.req) = req.header("x-turbo-request-id")
 
   # True when the request's Accept header asks for Turbo Stream responses.
   def self.turbo_stream?(req = Road.req)

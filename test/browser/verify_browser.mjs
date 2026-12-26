@@ -18,6 +18,7 @@
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -127,6 +128,19 @@ async function waitFor(fn, timeoutMs = 10000, label = "condition") {
   throw new Error(`Timed out waiting for ${label}`);
 }
 
+// One POST on a connection of its own, so that any worker may take it. fetch would reuse one.
+function postOnce(url, headers, body) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, {
+      method: "POST",
+      agent: false,
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(body), "Connection": "close", ...headers },
+    }, (res) => { res.resume(); res.on("end", () => resolve(res.headers["x-worker-pid"])); });
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
 async function waitForServer(baseUrl) {
   await waitFor(async () => {
     try {
@@ -224,6 +238,7 @@ function spawnServer() {
       BIND: "127.0.0.1",
       PORT: String(port),
       NOTES_FILE: notesFile,
+      SESSION_SECRET: "a secret for this test only, never for a server",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -322,6 +337,14 @@ try {
     })()`);
     await waitFor(() => cdp.evalIn(s1, `document.getElementById("notes").innerText.includes("Hello across tabs")`), 8000, "Tab 1 live append");
 
+    // Several paragraphs, far over one datagram between workers, arrive whole
+    await cdp.evalIn(s2, `(() => {
+      document.getElementById("note_body").value = "long " + "雪x".repeat(3000);
+      document.getElementById("new_note").requestSubmit();
+    })()`);
+    await waitFor(() => cdp.evalIn(s1, `document.getElementById("notes").innerText.includes("long " + "雪x".repeat(3000))`), 8000, "Tab 1 live 12 KB append");
+    console.log("ok   a 12 KB note arrived live and whole");
+
     // When WORKERS > 1, also submit a direct POST that hits a different worker than Tab 1's WS
     if (workers > 1) {
       let crossedWorker = false;
@@ -329,25 +352,16 @@ try {
       const cookie = (pageRes.headers.get("set-cookie") || "").split(";")[0];
       const pageHtml = await pageRes.text();
       const csrf = pageHtml.match(/name="csrf-token" content="([^"]+)"/)[1];
-      for (let i = 0; i < 20; i++) {
-        const label = `Cross-worker note ${i}`;
-        const postRes = await fetch(`${baseUrl}/notes`, {
-          method: "POST",
-          redirect: "manual",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            "Cookie": cookie,
-            "X-CSRF-Token": csrf,
-          },
-          body: new URLSearchParams({ body: label }),
-        });
-        const postPid = postRes.headers.get("x-worker-pid");
-        if (postPid && postPid !== tab1WsPid) {
-          await waitFor(() => cdp.evalIn(s1, `document.getElementById("notes").innerText.includes(${JSON.stringify(label)})`), 8000, "cross-worker live append");
-          console.log(`ok   cross-worker broadcast delivered (POST worker ${postPid} -> WS worker ${tab1WsPid})`);
-          crossedWorker = true;
-          break;
-        }
+      // Several at a time: one worker answers requests that come one after another.
+      for (let round = 0; round < 10 && !crossedWorker; round++) {
+        const labels = Array.from({ length: 12 }, (_, i) => `Cross-worker note ${round}-${i}`);
+        const pids = await Promise.all(labels.map((label) =>
+          postOnce(`${baseUrl}/notes`, { "Cookie": cookie, "X-CSRF-Token": csrf }, new URLSearchParams({ body: label }).toString())));
+        const other = pids.findIndex((pid) => pid && pid !== tab1WsPid);
+        if (other < 0) continue;
+        await waitFor(() => cdp.evalIn(s1, `document.getElementById("notes").innerText.includes(${JSON.stringify(labels[other])})`), 8000, "cross-worker live append");
+        console.log(`ok   cross-worker broadcast delivered (POST worker ${pids[other]} -> WS worker ${tab1WsPid})`);
+        crossedWorker = true;
       }
       if (!crossedWorker) throw new Error("Could not hit a different worker for POST");
     }
@@ -365,13 +379,28 @@ try {
     await waitFor(() => cdp.evalIn(s2, `!document.getElementById("note_1")`), 8000, "Tab 2 live remove");
     console.log("ok   two-tab live append, CSRF hydration, and live remove passed");
 
+    // A tab that asked to catch up shows what was written while the server was away
+    const ctxC = await cdp.send("Target.createBrowserContext", {});
+    const tC = await cdp.send("Target.createTarget", { url: "about:blank", browserContextId: ctxC.browserContextId });
+    const sC = (await cdp.send("Target.attachToTarget", { targetId: tC.targetId, flatten: true })).sessionId;
+    await cdp.send("Runtime.enable", {}, sC);
+    await cdp.send("Page.navigate", { url: `${baseUrl}/catch-up` }, sC);
+    await waitFor(() => cdp.evalIn(sC, `!!document.querySelector("turbo-cable-stream-source[connected]")`), 10000, "catch-up connected");
+
     // Test server restart -> reconnect without reload!
     await cdp.evalIn(s1, `window.__afterRestart = "still-here"`);
     server.kill("SIGTERM");
     await new Promise((r) => server.once("exit", r));
     await waitFor(() => cdp.evalIn(s1, `!document.querySelector("turbo-cable-stream-source[connected]")`), 10000, "Tab 1 disconnected");
+    const stored = JSON.parse(fs.readFileSync(notesFile, "utf8"));
+    fs.writeFileSync(notesFile, JSON.stringify([...stored, { id: 9001, body: "Written while away" }]));
     server = spawnServer();
     await waitForServer(baseUrl);
+    await waitFor(() => cdp.evalIn(sC, `document.getElementById("notes").innerText.includes("Written while away")`), 20000, "catch-up refresh");
+    if (await cdp.evalIn(s1, `document.getElementById("notes").innerText.includes("Written while away")`)) {
+      throw new Error("Tab 1 refreshed though it did not ask to");
+    }
+    console.log("ok   refresh_on_reconnect catches up, and only where it is asked for");
     await waitFor(() => cdp.evalIn(s1, `!!document.querySelector("turbo-cable-stream-source[connected]")`), 18000, "Tab 1 reconnected");
     await waitFor(() => cdp.evalIn(s2, `!!document.querySelector("turbo-cable-stream-source[connected]")`), 18000, "Tab 2 reconnected");
 

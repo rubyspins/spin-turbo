@@ -20,7 +20,9 @@ module SpinTurbo
 
   def self.stream_from: (String stream_name, secret: String, ?channel: String) -> String
 
-  def self.action: (String kind, ?target: String?, ?html: String?) -> String
+  def self.publish: (String stream, String element) -> Integer
+
+  def self.action: (String kind, ?target: String?, ?html: String?, ?request_id: String?) -> String
 
   def self.broadcast_append: (String stream, target: String, html: String) -> Integer
 
@@ -36,7 +38,9 @@ module SpinTurbo
 
   def self.broadcast_remove: (String stream, target: String) -> Integer
 
-  def self.broadcast_refresh: (String stream) -> Integer
+  def self.broadcast_refresh: (String stream, ?request_id: String?) -> Integer
+
+  def self.request_id: (?untyped req) -> String?
 
   def self.turbo_stream?: (?untyped req) -> bool
 
@@ -54,7 +58,9 @@ module SpinTurbo
 
   def self.client_path: (?prefix: String) -> String
 
-  def self.script_tag: (?prefix: String, ?drive: bool) -> String
+  def self.script_tag: (?prefix: String, ?drive: bool, ?refresh_on_reconnect: bool) -> String
+
+  def self.serve: (String name, String text) -> nil
 
   def self.turbo_js: () -> String
 

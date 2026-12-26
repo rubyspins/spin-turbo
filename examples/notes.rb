@@ -11,7 +11,7 @@ require "road/session"
 require "road/server"
 require "spin_turbo"
 
-SECRET = ENV.fetch("SESSION_SECRET", "development-only-secret-change-me-32-bytes!")
+SECRET = ENV.fetch("SESSION_SECRET") # 32 bytes or more: openssl rand -hex 32
 STORE_PATH = ENV.fetch("NOTES_FILE", "notes.json")
 
 module NotesStore
@@ -75,7 +75,7 @@ class NotesApp < Road
       %(<button type="submit">Delete</button></form></li>)
   end
 
-  def self.render_page(drive: true, error: nil)
+  def self.render_page(drive: true, error: nil, catch_up: false)
     token = csrf_token
     items = NotesStore.all.map { |n| render_note(n, csrf: token) }.join("\n")
     err = error ? %(<p id="form_error">#{Road.h(error)}</p>) : ""
@@ -86,7 +86,7 @@ class NotesApp < Road
         <meta charset="utf-8">
         <meta name="csrf-token" content="#{Road.h(token)}">
         <title>Notes</title>
-        #{SpinTurbo.script_tag(drive: drive)}
+        #{SpinTurbo.script_tag(drive: drive, refresh_on_reconnect: catch_up)}
       </head>
       <body data-worker-pid="#{Process.pid}">
         <h1>Notes</h1>
@@ -117,6 +117,10 @@ class NotesApp < Road
   get "/streams-only" do
     set_header "x-worker-pid", Process.pid.to_s
     html render_page(drive: false)
+  end
+
+  get "/catch-up" do
+    html render_page(catch_up: true)
   end
 
   get "/about" do
