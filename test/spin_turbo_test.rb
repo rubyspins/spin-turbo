@@ -258,8 +258,16 @@ rec = RecordingPublisher.new
 SpinTurbo.publisher = rec
 check.call("object publisher return", SpinTurbo.broadcast_remove("room:1", target: "item_1"), 7)
 check.call("object publisher captured", rec.calls, [["turbo:room:1", '<turbo-stream action="remove" target="item_1"></turbo-stream>']])
+SpinTurbo.publisher = ->(_ch, _el) { :queued }
+check.call("publisher without a count", SpinTurbo.broadcast_remove("room:1", target: "item_1"), 0)
 SpinTurbo.publisher = nil
-check.call("publisher reset to nil", SpinTurbo.publisher, nil)
+again = FakeSocket.new
+conn2 = RestrictedConnection.new(secret: SECRET, allowed: ["room:1"])
+conn2.opened(again)
+conn2.received(again, JSON.generate({ "command" => "subscribe", "identifier" => valid_id }))
+SpinTurbo.broadcast_remove("room:1", target: "item_1")
+check.call("nil restores Road.broadcast", again.sent.last.to_s.include?("item_1"), true)
+conn2.closed(again)
 
 # 4. Origin checking, form responses, and compiled-in assets
 def http_call(app, method, path, headers: {}, body: "")

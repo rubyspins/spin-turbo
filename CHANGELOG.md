@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `SpinTurbo.publisher` / `SpinTurbo.publisher=` to route `SpinTurbo.publish` through a custom callable such as `spin-cast` instead of `Road.broadcast`.
+- `SpinTurbo.publisher=` sends broadcasts through a callable of your own instead of `Road.broadcast`, for example to reach other processes.
 
 ## 0.1.0
 

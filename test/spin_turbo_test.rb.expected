@@ -43,7 +43,8 @@ ok   lambda publisher return: 3
 ok   lambda publisher captured: ["turbo:room:1|<turbo-stream action=\"append\" target=\"list\"><template><p>pub</p></template></turbo-stream>"]
 ok   object publisher return: 7
 ok   object publisher captured: [["turbo:room:1", "<turbo-stream action=\"remove\" target=\"item_1\"></turbo-stream>"]]
-ok   publisher reset to nil: nil
+ok   publisher without a count: 0
+ok   nil restores Road.broadcast: true
 ok   cross-origin cable 403: 403
 ok   cross-port cable 403: 403
 ok   same-origin cable upgrades: true

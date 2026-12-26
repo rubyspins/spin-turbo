@@ -20,7 +20,7 @@ module SpinTurbo
   def self.publisher = @publisher
 
   # Sets a callable (`call(channel, element)`) used by publish instead of Road.broadcast,
-  # for example to route broadcasts through spin-cast. Pass nil to restore Road.broadcast.
+  # for example to reach other processes. Pass nil to restore Road.broadcast.
   def self.publisher=(callable)
     if !callable.nil? && !callable.respond_to?(:call)
       raise ArgumentError, "publisher must respond to #call or be nil"
@@ -63,11 +63,10 @@ module SpinTurbo
       element = action("refresh")
     end
     pub = @publisher
-    if pub
-      pub.call(channel, element).to_i
-    else
-      Road.broadcast(channel, element)
-    end
+    return Road.broadcast(channel, element) if pub.nil?
+
+    sent = pub.call(channel, element)
+    sent.is_a?(Integer) ? sent.to_i : 0
   end
 
   # Builds one <turbo-stream> element. Escapes action and target; html is trusted caller markup.
