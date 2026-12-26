@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- `SpinTurbo.publisher=` sends broadcasts through a callable of your own instead of `Road.broadcast`, for example [spin-cast](https://github.com/rubyspins/spin-cast) to reach other processes.
+
 ## 0.1.0
 
 Needs Road 0.13, for broadcasts over 2000 bytes.

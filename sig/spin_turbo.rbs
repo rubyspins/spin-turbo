@@ -12,6 +12,10 @@ module SpinTurbo
 
   def self.init_count: () -> Integer
 
+  def self.publisher: () -> untyped
+
+  def self.publisher=: (untyped callable) -> untyped
+
   def self.sign_stream: (String stream_name, secret: String) -> String
 
   def self.verify_stream: (String? signed, secret: String) -> String?

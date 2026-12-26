@@ -13,8 +13,21 @@ module SpinTurbo
   CONTENT_TYPE = "text/vnd.turbo-stream.html; charset=utf-8"
 
   @init_count = (@init_count || 0) + 1
+  @publisher = nil
 
   def self.init_count = @init_count
+
+  def self.publisher = @publisher
+
+  # Sets a callable (`call(channel, element)`) used by publish instead of Road.broadcast,
+  # for example to reach other processes. Pass nil to restore Road.broadcast.
+  def self.publisher=(callable)
+    if !callable.nil? && !callable.respond_to?(:call)
+      raise ArgumentError, "publisher must respond to #call or be nil"
+    end
+
+    @publisher = callable
+  end
 
   def self.sign_stream(stream_name, secret:)
     Signer.new(secret).sign(stream_name)
@@ -49,7 +62,11 @@ module SpinTurbo
       warn "spin-turbo: #{element.bytesize} bytes for #{stream.inspect} is over the broadcast limit; sent a refresh instead"
       element = action("refresh")
     end
-    Road.broadcast(channel, element)
+    pub = @publisher
+    return Road.broadcast(channel, element) if pub.nil?
+
+    sent = pub.call(channel, element)
+    sent.is_a?(Integer) ? sent.to_i : 0
   end
 
   # Builds one <turbo-stream> element. Escapes action and target; html is trusted caller markup.
