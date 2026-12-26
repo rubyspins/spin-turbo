@@ -1,0 +1,61 @@
+ok   verify ascii: "articles:42:comments"
+ok   verify unicode: "room:ルビー:1"
+ok   forged sig: nil
+ok   flipped payload: nil
+ok   cut token: nil
+ok   no separator: nil
+ok   empty token: nil
+ok   nil token: nil
+ok   foreign secret: nil
+ok   stream sig refused as session cookie: nil
+ok   session cookie refused as stream sig: nil
+ok   generic Road::Signed refused: nil
+ok   other purpose refused: nil
+ok   short secret raises: ArgumentError
+ok   empty stream raises: ArgumentError
+ok   newline stream raises: ArgumentError
+ok   nul stream raises: ArgumentError
+ok   stream_from element: true
+ok   stream_from escapes channel: true
+ok   action escapes action and target: "<turbo-stream action=\"append&quot; x=&quot;1\" target=\"id&quot; onmouseover=&quot;y&lt;1&gt;\"><template><b>ok</b></template></turbo-stream>"
+ok   remove omits template: "<turbo-stream action=\"remove\" target=\"item_1\"></turbo-stream>"
+ok   refresh omits target and template: "<turbo-stream action=\"refresh\"></turbo-stream>"
+ok   empty action raises: ArgumentError
+ok   welcome sent: "welcome"
+ok   authorized stream confirmed: "confirm_subscription"
+ok   unauthorized stream rejected: "reject_subscription"
+ok   forged stream rejected: "reject_subscription"
+ok   wrong channel rejected: "reject_subscription"
+ok   broadcast append: "<turbo-stream action=\"append\" target=\"list\"><template><p>a</p></template></turbo-stream>"
+ok   broadcast prepend: "<turbo-stream action=\"prepend\" target=\"list\"><template><p>p</p></template></turbo-stream>"
+ok   broadcast before: "<turbo-stream action=\"before\" target=\"el\"><template><p>b</p></template></turbo-stream>"
+ok   broadcast after: "<turbo-stream action=\"after\" target=\"el\"><template><p>af</p></template></turbo-stream>"
+ok   broadcast replace: "<turbo-stream action=\"replace\" target=\"el\"><template><p>r</p></template></turbo-stream>"
+ok   broadcast update: "<turbo-stream action=\"update\" target=\"el\"><template><p>u</p></template></turbo-stream>"
+ok   broadcast remove: "<turbo-stream action=\"remove\" target=\"el\"></turbo-stream>"
+ok   broadcast refresh: "<turbo-stream action=\"refresh\"></turbo-stream>"
+ok   unsubscribed receives nothing: 13
+ok   cross-origin cable 403: 403
+ok   cross-port cable 403: 403
+ok   same-origin cable upgrades: true
+ok   forwarded https origin ok: true
+ok   forwarded https rejects http origin: 403
+ok   explicit allowed origin ok: true
+ok   explicit disallowed origin 403: 403
+ok   turbo-stream form status: 200
+ok   turbo-stream content-type: "text/vnd.turbo-stream.html; charset=utf-8"
+ok   turbo-stream body: "<turbo-stream action=\"append\" target=\"items\"><template><li>One</li></template></turbo-stream>\n<turbo-stream action=\"update\" target=\"count\"><template>1</template></turbo-stream>"
+ok   html form redirects 303: 303
+ok   script_tag default: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.1.0-turbo-8.0.23.js\"></script>"
+ok   script_tag drive false: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.1.0-turbo-8.0.23.js\" data-turbo-drive=\"false\"></script>"
+ok   script_tag custom prefix: "<script type=\"module\" src=\"/a&quot;b/spin-turbo-0.1.0-turbo-8.0.23.js\"></script>"
+ok   turbo asset 200: 200
+ok   turbo asset content-type: "application/javascript; charset=utf-8"
+ok   turbo asset cache-control: "public, max-age=31536000, immutable"
+ok   turbo asset version banner: true
+ok   turbo asset sha256 matches: "16b926211f18ab2744bfb37073038c36fe3a91e0a4a8a007f8a807b542377208"
+ok   client asset 200: 200
+ok   client asset content-type: "application/javascript; charset=utf-8"
+ok   client asset cache-control: "public, max-age=31536000, immutable"
+ok   client imports turbo version: true
+failures=0

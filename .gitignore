@@ -1,0 +1,6 @@
+build/
+*.gem
+Gemfile.lock
+spin.lock
+vendor/bundle/
+.bundle/
