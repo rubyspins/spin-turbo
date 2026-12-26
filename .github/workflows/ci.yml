@@ -15,9 +15,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  SPINEL_REV: 7783a8c658624987a17529aa9d43abe7e44e7f15 # Road 0.13.0
-
 jobs:
   verify:
     name: Verify (${{ matrix.os }})
@@ -28,24 +25,15 @@ jobs:
         os: [ubuntu-latest, macos-15]
     env:
       LANG: en_US.UTF-8
-      SPINEL_ROOT: ${{ github.workspace }}/.spinel # actions/cache refuses paths with ..
     steps:
       - uses: actions/checkout@v6
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
-      - id: spinel-cache
-        uses: actions/cache@v6
+      - uses: rubyspins/spinel-check@main # reads .spinel-version
         with:
-          path: ${{ env.SPINEL_ROOT }}
-          key: spinel-${{ matrix.os }}-${{ env.SPINEL_REV }}
-      - name: Build Spinel if not cached
-        if: steps.spinel-cache.outputs.cache-hit != 'true'
-        run: |
-          git clone --filter=blob:none https://github.com/rubyspins/spinel.git "$SPINEL_ROOT"
-          git -C "$SPINEL_ROOT" checkout --detach "$SPINEL_REV"
-          make -C "$SPINEL_ROOT" deps
-          make -C "$SPINEL_ROOT" -j4
+          checkout: true
+          command: ""
       - name: Install dependencies
         run: |
           gem install --no-document rbs
