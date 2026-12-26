@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `SpinTurbo.publisher` / `SpinTurbo.publisher=` to route `SpinTurbo.publish` through a custom callable such as `spin-cast` instead of `Road.broadcast`.
+
 ## 0.1.0
 
 Needs Road 0.13, for broadcasts over 2000 bytes.

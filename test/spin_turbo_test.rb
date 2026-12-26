@@ -234,6 +234,33 @@ SpinTurbo.broadcast_append("room:1", target: "list", html: "<p>ignored</p>")
 check.call("unsubscribed receives nothing", sock.sent.length, before_count)
 conn.closed(sock)
 
+# 3b. Custom publisher (e.g. spin-cast) replaces Road.broadcast and resets cleanly with nil
+class RecordingPublisher
+  attr_reader :calls
+
+  def initialize
+    @calls = []
+  end
+
+  def call(channel, element)
+    @calls << [channel, element]
+    7
+  end
+end
+
+check_raises.call("invalid publisher raises", ArgumentError) { SpinTurbo.publisher = "not-callable" }
+lambda_calls = []
+SpinTurbo.publisher = ->(ch, el) { lambda_calls << "#{ch}|#{el}"; 3 }
+check.call("lambda publisher return", SpinTurbo.broadcast_append("room:1", target: "list", html: "<p>pub</p>"), 3)
+check.call("lambda publisher captured", lambda_calls, ['turbo:room:1|<turbo-stream action="append" target="list"><template><p>pub</p></template></turbo-stream>'])
+
+rec = RecordingPublisher.new
+SpinTurbo.publisher = rec
+check.call("object publisher return", SpinTurbo.broadcast_remove("room:1", target: "item_1"), 7)
+check.call("object publisher captured", rec.calls, [["turbo:room:1", '<turbo-stream action="remove" target="item_1"></turbo-stream>']])
+SpinTurbo.publisher = nil
+check.call("publisher reset to nil", SpinTurbo.publisher, nil)
+
 # 4. Origin checking, form responses, and compiled-in assets
 def http_call(app, method, path, headers: {}, body: "")
   raw_head = headers.map { |k, v| "#{k}: #{v}" }.join("\r\n")

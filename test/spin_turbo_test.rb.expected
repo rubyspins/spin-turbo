@@ -38,6 +38,12 @@ ok   refresh names its request: "<turbo-stream action=\"refresh\" request-id=\"a
 ok   15 KB broadcast arrives whole: true
 ok   over the limit becomes a refresh: "<turbo-stream action=\"refresh\"></turbo-stream>"
 ok   unsubscribed receives nothing: 16
+ok   invalid publisher raises: ArgumentError
+ok   lambda publisher return: 3
+ok   lambda publisher captured: ["turbo:room:1|<turbo-stream action=\"append\" target=\"list\"><template><p>pub</p></template></turbo-stream>"]
+ok   object publisher return: 7
+ok   object publisher captured: [["turbo:room:1", "<turbo-stream action=\"remove\" target=\"item_1\"></turbo-stream>"]]
+ok   publisher reset to nil: nil
 ok   cross-origin cable 403: 403
 ok   cross-port cable 403: 403
 ok   same-origin cable upgrades: true
