@@ -218,7 +218,14 @@ long = "雪" * 5000
 SpinTurbo.broadcast_append("room:1", target: "list", html: long)
 check.call("15 KB broadcast arrives whole", JSON.parse(sock.sent.last)["message"].include?(long), true)
 
-SpinTurbo.broadcast_append("room:1", target: "list", html: "x" * 70_000)
+saved_err = $stderr.dup
+$stderr.reopen(File::NULL)
+begin
+  SpinTurbo.broadcast_append("room:1", target: "list", html: "x" * 70_000)
+ensure
+  $stderr.reopen(saved_err)
+  saved_err.close
+end
 check.call("over the limit becomes a refresh", JSON.parse(sock.sent.last)["message"], '<turbo-stream action="refresh"></turbo-stream>')
 
 before_count = sock.sent.length

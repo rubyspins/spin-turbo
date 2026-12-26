@@ -3,4 +3,4 @@ name = "spin-turbo"
 version = "0.1.0"
 
 [dependencies]
-spin-road = { git = "https://github.com/rubyspins/spin-road.git", ref = "v0.12.4" }
+spin-road = { git = "https://github.com/rubyspins/spin-road.git", ref = "v0.13.0" }
