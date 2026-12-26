@@ -1,19 +1,22 @@
+# bin/verify on CRuby and native. Spinel is the revision that the Road release in spin.toml
+# pins: Road apps are built with it, and other revisions can miscompile Road.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
-  # Official upstream matz/spinel release tarball (includes vendored libprism)
-  SPINEL_RELEASE_TAG: "2026.12.22.1"
+  SPINEL_REV: 7783a8c658624987a17529aa9d43abe7e44e7f15 # Road 0.13.0
 
 jobs:
   verify:
@@ -23,80 +26,28 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-15]
+    env:
+      LANG: en_US.UTF-8
+      SPINEL_ROOT: ${{ github.workspace }}/.spinel # actions/cache refuses paths with ..
     steps:
       - uses: actions/checkout@v6
-
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
-
-      - name: Restore cached Spinel ${{ env.SPINEL_RELEASE_TAG }}
-        id: spinel-cache
+      - id: spinel-cache
         uses: actions/cache@v6
         with:
-          path: ~/.cache/spinel/${{ env.SPINEL_RELEASE_TAG }}
-          key: spinel-${{ runner.os }}-${{ runner.arch }}-${{ env.SPINEL_RELEASE_TAG }}
-
-      - name: Build pinned Spinel release if not cached
+          path: ${{ env.SPINEL_ROOT }}
+          key: spinel-${{ matrix.os }}-${{ env.SPINEL_REV }}
+      - name: Build Spinel if not cached
         if: steps.spinel-cache.outputs.cache-hit != 'true'
-        shell: bash
         run: |
-          set -euo pipefail
-          INSTALL_DIR="${HOME}/.cache/spinel/${SPINEL_RELEASE_TAG}"
-          TMP_DIR="$(mktemp -d)"
-          trap 'rm -rf "${TMP_DIR}"' EXIT
-          TARBALL="${TMP_DIR}/spinel-${SPINEL_RELEASE_TAG}.tar.xz"
-          curl -fsSL --retry 3 --retry-delay 2 \
-            -o "${TARBALL}" \
-            "https://github.com/matz/spinel/releases/download/${SPINEL_RELEASE_TAG}/spinel-${SPINEL_RELEASE_TAG}.tar.xz"
-          mkdir -p "${TMP_DIR}/src"
-          tar -xJf "${TARBALL}" --strip-components=1 -C "${TMP_DIR}/src"
-          JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)"
-          make -C "${TMP_DIR}/src" -j"${JOBS}"
-          make -C "${TMP_DIR}/src" install PREFIX="${INSTALL_DIR}"
-
-      - name: Add Spinel to PATH
-        shell: bash
-        run: echo "${HOME}/.cache/spinel/${SPINEL_RELEASE_TAG}/bin" >> "${GITHUB_PATH}"
-
+          git clone --filter=blob:none https://github.com/rubyspins/spinel.git "$SPINEL_ROOT"
+          git -C "$SPINEL_ROOT" checkout --detach "$SPINEL_REV"
+          make -C "$SPINEL_ROOT" deps
+          make -C "$SPINEL_ROOT" -j4
       - name: Install dependencies
         run: |
           gem install --no-document rbs
           bundle install
-
-      - name: Print toolchain versions
-        run: |
-          ruby --version
-          bundle --version
-          rbs --version
-          spinel --version
-
-      - name: Run CRuby, RubyGems, Bundler, and Spinel parity verification
-        run: |
-          [ ! -x ./bin/compat-report-test ] || ./bin/compat-report-test
-          ./bin/verify --index
-
-  upstream-master:
-    name: Track upstream matz/spinel master (non-blocking)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.4"
-      - name: Build upstream matz/spinel master
-        shell: bash
-        run: |
-          set -euo pipefail
-          git clone --depth 1 https://github.com/matz/spinel.git ~/spinel-master
-          cd ~/spinel-master
-          make deps
-          make -j"$(nproc)"
-          echo "${HOME}/spinel-master/bin" >> "${GITHUB_PATH}"
-      - run: gem install --no-document rbs
-      - name: Verify against upstream master
-        run: |
-          spinel --version
-          ./bin/verify --index
+      - run: ./bin/verify --index

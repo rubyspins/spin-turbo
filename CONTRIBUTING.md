@@ -2,7 +2,7 @@
 
 ## First contribution walkthrough
 
-1. Install Ruby (>= 3.3), Bundler, and Spinel (`spin` and `spinel` on `PATH`).
+1. Install Ruby (>= 3.3), Bundler, and the Spinel that Road pins (`SPINEL_ROOT`, see the README).
 2. Edit `lib/spin_turbo.rb` and add test cases in `test/spin_turbo_test.rb` (and update `test/spin_turbo_test.rb.expected` intentionally after checking CRuby output).
 3. Run `./bin/verify`. Both CRuby (isolated gem + Bundler) and Spinel (`spin test` + sibling native consumer) must match byte for byte.
 4. Keep CRuby-only test dependencies outside `test/*.rb` so `spin test` stays self-contained.

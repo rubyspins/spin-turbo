@@ -179,3 +179,5 @@ Stimulus works as usual, from your own files. Broadcasting between Puma workers 
 ```sh
 SPINEL_ROOT=~/.cache/spin-road/spinel/darwin-arm64-... ./bin/verify
 ```
+
+Use the Spinel that your Road release installs (`road setup`). Others can miscompile Road.
