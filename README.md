@@ -146,13 +146,13 @@ An element can be up to 64 KiB. A larger one is replaced by a refresh, with a wa
 
 Under `Road::Server` with `WORKERS=N`, `Road.broadcast` forwards messages across worker processes automatically.
 
-Under Puma with multiple workers, broadcasts stay inside the worker process that sent them. Background work that runs in `server.every` reaches every page, but a job worker started as a separate program does not. To reach those pages, send through a channel of your own that ends in `Road.broadcast` on each server:
+Under Puma with multiple workers, broadcasts stay inside the worker process that sent them. Background work that runs in `server.every` reaches every page, but a job worker started as a separate program does not. To reach those pages too, send through [spin-cast](https://github.com/rubyspins/spin-cast), which uses your SQLite or PostgreSQL database:
 
 ```ruby
-SpinTurbo.publisher = ->(channel, element) { MyQueue.push(channel, element) }
+SpinTurbo.publisher = ->(channel, element) { SpinCast.broadcast(db, channel, element) }
 ```
 
-`nil` restores `Road.broadcast`.
+Any object with `call(channel, element)` works. `nil` restores `Road.broadcast`.
 
 ### Refreshing whole pages
 
@@ -178,7 +178,7 @@ bin/update-turbo /path/to/turbo.min.js 8.0.23
 
 ## Not included
 
-Stimulus works as usual, from your own files. Delivery that survives a lost connection is not offered. Broadcasting between Puma workers or several servers needs a `SpinTurbo.publisher`.
+Stimulus works as usual, from your own files. Delivery that survives a lost connection is not offered. Broadcasting between Puma workers or several servers needs `spin-cast`.
 
 ## Verify
 

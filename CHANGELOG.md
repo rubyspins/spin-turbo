@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- `SpinTurbo.publisher=` sends broadcasts through a callable of your own instead of `Road.broadcast`, for example to reach other processes.
+- `SpinTurbo.publisher=` sends broadcasts through a callable of your own instead of `Road.broadcast`, for example [spin-cast](https://github.com/rubyspins/spin-cast) to reach other processes.
 
 ## 0.1.0
 
