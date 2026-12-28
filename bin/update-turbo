@@ -1,6 +1,4 @@
 #!/usr/bin/env ruby
-# frozen_string_literal: true
-
 # Copies turbo.min.js into vendor/turbo/ and regenerates lib/spin_turbo/turbo_js.rb
 # with the recorded version and SHA-256 checksum.
 #
