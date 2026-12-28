@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-28)
+
+- The code is formatted with [spin-lint](https://github.com/rubyspins/spin-lint). The gem's behavior does not change.
+
 ## 0.2.0
 
 - `SpinTurbo.publisher=` sends broadcasts through a callable of your own instead of `Road.broadcast`, for example [spin-cast](https://github.com/rubyspins/spin-cast) to reach other processes.
