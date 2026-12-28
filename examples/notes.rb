@@ -47,15 +47,11 @@ module NotesStore
     end
   end
 
-  def self.remove(id)
-    mutate { |list| list.reject! { |n| n["id"].to_i == id } }
-  end
+  def self.remove(id) = mutate { |list| list.reject! { |n| n["id"].to_i == id } }
 end
 
 class NotesCable < SpinTurbo::Connection
-  def allow_stream?(stream)
-    stream == "notes"
-  end
+  def allow_stream?(stream) = stream == "notes"
 end
 
 class NotesApp < Road
@@ -86,7 +82,7 @@ class NotesApp < Road
         <meta charset="utf-8">
         <meta name="csrf-token" content="#{Road.h(token)}">
         <title>Notes</title>
-        #{SpinTurbo.script_tag(drive: drive, refresh_on_reconnect: catch_up)}
+        #{SpinTurbo.script_tag(drive:, refresh_on_reconnect: catch_up)}
       </head>
       <body data-worker-pid="#{Process.pid}">
         <h1>Notes</h1>
