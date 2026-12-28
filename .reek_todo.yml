@@ -1,0 +1,9 @@
+# What reek found when spin-lint was added. Written by spin-lint --todo: fix and remove, don't add.
+detectors:
+  BooleanParameter:
+    exclude:
+    - NotesApp#self.render_page
+    - SpinTurbo#self.script_tag
+  ManualDispatch:
+    exclude:
+    - SpinTurbo#self.publisher=
