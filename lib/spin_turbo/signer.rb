@@ -19,9 +19,7 @@ module SpinTurbo
     end
 
     def sign(stream_name)
-      unless stream_name.is_a?(String) && !stream_name.empty?
-        raise ArgumentError, "stream_name must be a non-empty String"
-      end
+      raise ArgumentError, "stream_name must be a non-empty String" unless stream_name.is_a?(String) && !stream_name.empty?
       if stream_name.include?("\n") || stream_name.include?("\r") || stream_name.include?("\0")
         raise ArgumentError, "stream_name must not contain CR, LF, or NUL"
       end

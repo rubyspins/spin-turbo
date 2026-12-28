@@ -15,6 +15,7 @@ Gem::Specification.new do |spec|
   spec.metadata = {
     "changelog_uri" => "https://github.com/rubyspins/spin-turbo/blob/main/CHANGELOG.md",
     "source_code_uri" => "https://github.com/rubyspins/spin-turbo",
+"rubygems_mfa_required" => "true"
   }
   spec.required_ruby_version = ">= 3.3"
 
@@ -27,7 +28,7 @@ Gem::Specification.new do |spec|
     "spin_turbo.rb",
     *Dir.glob("lib/**/*.rb", base: __dir__).sort,
     *Dir.glob("sig/**/*.rbs", base: __dir__).sort,
-    *Dir.glob("vendor/turbo/*", base: __dir__).sort,
+    *Dir.glob("vendor/turbo/*", base: __dir__).sort
   ].uniq
   spec.require_paths = ["lib"]
   spec.add_dependency "spin-road", ">= 0.13.0", "< 1"

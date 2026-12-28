@@ -16,6 +16,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    uses: rubyspins/.github/.github/workflows/lint.yml@main
+
   verify:
     name: Verify (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

@@ -64,13 +64,11 @@ end
 
 class RestrictedConnection < SpinTurbo::Connection
   def initialize(secret:, allowed:)
-    super(secret: secret)
+    super(secret:)
     @allowed = allowed
   end
 
-  def allow_stream?(stream)
-    @allowed.include?(stream)
-  end
+  def allow_stream?(stream) = @allowed.include?(stream)
 end
 
 class TestApp < Road
@@ -87,9 +85,9 @@ class TestApp < Road
   post "/items" do
     if SpinTurbo.turbo_stream?(req)
       SpinTurbo.stream_response([
-        SpinTurbo.action("append", target: "items", html: "<li>One</li>"),
-        SpinTurbo.action("update", target: "count", html: "1"),
-      ])
+                                  SpinTurbo.action("append", target: "items", html: "<li>One</li>"),
+                                  SpinTurbo.action("update", target: "count", html: "1")
+                                ])
     else
       redirect "/items", 303
     end
@@ -101,7 +99,7 @@ failures = 0
 check = lambda do |label, actual, expected|
   ok = actual == expected
   failures += 1 unless ok
-  puts "#{ok ? "ok  " : "FAIL"} #{label}: #{actual.inspect}#{ok ? "" : " (expected #{expected.inspect})"}"
+  puts "#{ok ? "ok  " : "FAIL"} #{label}: #{actual.inspect}#{" (expected #{expected.inspect})" unless ok}"
 end
 
 check_raises = lambda do |label, error_class, &block|
@@ -238,9 +236,7 @@ conn.closed(sock)
 class RecordingPublisher
   attr_reader :calls
 
-  def initialize
-    @calls = []
-  end
+  def initialize = @calls = []
 
   def call(channel, element)
     @calls << [channel, element]
@@ -250,7 +246,10 @@ end
 
 check_raises.call("invalid publisher raises", ArgumentError) { SpinTurbo.publisher = "not-callable" }
 lambda_calls = []
-SpinTurbo.publisher = ->(ch, el) { lambda_calls << "#{ch}|#{el}"; 3 }
+SpinTurbo.publisher = lambda { |ch, el|
+  lambda_calls << "#{ch}|#{el}"
+  3
+}
 check.call("lambda publisher return", SpinTurbo.broadcast_append("room:1", target: "list", html: "<p>pub</p>"), 3)
 check.call("lambda publisher captured", lambda_calls, ['turbo:room:1|<turbo-stream action="append" target="list"><template><p>pub</p></template></turbo-stream>'])
 
@@ -281,6 +280,7 @@ def http_call(app, method, path, headers: {}, body: "")
   lines[1..].each do |line|
     colon = line.index(":")
     next unless colon
+
     resp_headers[line[0, colon].strip.downcase] = line[(colon + 1)..].strip
   end
   [status, resp_headers, resp_body.to_s]

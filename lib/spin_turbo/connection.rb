@@ -10,7 +10,7 @@ module SpinTurbo
   class Connection < Road::Cable::Connection
     def initialize(secret:, channel: SpinTurbo::CHANNEL, ping_seconds: PING_SECONDS,
                    max_command: MAX_COMMAND, max_subscriptions: MAX_SUBSCRIPTIONS)
-      super(ping_seconds: ping_seconds, max_command: max_command, max_subscriptions: max_subscriptions)
+      super(ping_seconds:, max_command:, max_subscriptions:)
       @signer = Signer.new(secret)
       @channel = channel
     end

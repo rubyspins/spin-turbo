@@ -44,7 +44,7 @@ lines = [
   "  TURBO_VERSION = #{version.inspect}",
   "  TURBO_SHA256 = #{sha256.inspect}",
   "",
-  "  TURBO_JS_B64 = [",
+  "  TURBO_JS_B64 = ["
 ]
 chunks.each do |chunk|
   lines << "    #{chunk.inspect},"

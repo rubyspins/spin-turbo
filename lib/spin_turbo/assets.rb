@@ -11,13 +11,9 @@ module SpinTurbo
   def self.turbo_filename = "turbo-#{TURBO_VERSION}.min.js"
   def self.client_filename = "spin-turbo-#{VERSION}-turbo-#{TURBO_VERSION}.js"
 
-  def self.turbo_path(prefix: DEFAULT_PREFIX)
-    "#{prefix.delete_suffix("/")}/#{turbo_filename}"
-  end
+  def self.turbo_path(prefix: DEFAULT_PREFIX) = "#{prefix.delete_suffix("/")}/#{turbo_filename}"
 
-  def self.client_path(prefix: DEFAULT_PREFIX)
-    "#{prefix.delete_suffix("/")}/#{client_filename}"
-  end
+  def self.client_path(prefix: DEFAULT_PREFIX) = "#{prefix.delete_suffix("/")}/#{client_filename}"
 
   # Module script tag that loads Turbo and the same-origin CSRF hydration hook without
   # inline scripts (works under a strict Content-Security-Policy).
@@ -27,7 +23,7 @@ module SpinTurbo
   def self.script_tag(prefix: DEFAULT_PREFIX, drive: true, refresh_on_reconnect: false)
     off = drive ? "" : ' data-turbo-drive="false"'
     refresh = refresh_on_reconnect ? ' data-refresh-on-reconnect="true"' : ""
-    %(<script type="module" src="#{Road.h(client_path(prefix: prefix))}"#{off}#{refresh}></script>)
+    %(<script type="module" src="#{Road.h(client_path(prefix:))}"#{off}#{refresh}></script>)
   end
 
   def self.client_js
