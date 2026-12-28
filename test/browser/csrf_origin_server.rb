@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 # Test server for verifying same-origin CSRF hydration (Condition 2) under strict CSP.
 require "road"
 require "road/session"
