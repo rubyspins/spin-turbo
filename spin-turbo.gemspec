@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
     "source_code_uri" => "https://github.com/rubyspins/spin-turbo",
 "rubygems_mfa_required" => "true"
   }
-  spec.required_ruby_version = ">= 3.3"
+  spec.required_ruby_version = ">= 3.4"
 
   spec.files = [
     "CHANGELOG.md",
