@@ -1,3 +1,5 @@
+# strict: true
+
 require "road"
 require "road/gzip"
 require_relative "turbo_js"

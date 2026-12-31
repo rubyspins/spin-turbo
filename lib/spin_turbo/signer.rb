@@ -1,3 +1,5 @@
+# strict: true
+
 require "road/signed"
 
 module SpinTurbo

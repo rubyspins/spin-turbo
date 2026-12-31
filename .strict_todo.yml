@@ -1,0 +1,12 @@
+# What strict mode would refuse in the files that are not strict yet. Written by spin-strict --todo: fix and remove, don't add.
+strict/dynamic-call lib/spin_turbo.rb SpinTurbo.publish is_a?: 1
+strict/dynamic-call lib/spin_turbo.rb SpinTurbo.publish nil?: 1
+strict/dynamic-call lib/spin_turbo.rb SpinTurbo.publisher= respond_to?: 1
+strict/dynamic-call lib/spin_turbo/connection.rb SpinTurbo::Connection#subscribed ==: 1
+strict/dynamic-call lib/spin_turbo/turbo_js.rb SpinTurbo.turbo_js force_encoding: 1
+strict/dynamic-call lib/spin_turbo/turbo_js.rb SpinTurbo.turbo_js freeze: 1
+strict/missing-signature lib/spin_turbo/connection.rb SpinTurbo::Connection#allow_stream? allow_stream?: 1
+strict/missing-signature lib/spin_turbo/connection.rb SpinTurbo::Connection#initialize initialize: 1
+strict/widened-parameter lib/spin_turbo.rb (top level) spinel_civ_v__: 1
+strict/widened-parameter lib/spin_turbo/connection.rb SpinTurbo::Connection#subscribed params: 1
+strict/widened-return lib/spin_turbo.rb (top level) __spinel_civset_publisher: 1
