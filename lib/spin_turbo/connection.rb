@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 require "road/cable"
 require_relative "signer"
 
