@@ -60,3 +60,5 @@ jobs:
           gem install --no-document rbs
           bundle install
       - run: ./bin/verify --index
+      - name: Check strict mode
+        run: bin/strict
