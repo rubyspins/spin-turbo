@@ -56,10 +56,10 @@ ok   turbo-stream form status: 200
 ok   turbo-stream content-type: "text/vnd.turbo-stream.html; charset=utf-8"
 ok   turbo-stream body: "<turbo-stream action=\"append\" target=\"items\"><template><li>One</li></template></turbo-stream>\n<turbo-stream action=\"update\" target=\"count\"><template>1</template></turbo-stream>"
 ok   html form redirects 303: 303
-ok   script_tag default: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.2.1-turbo-8.0.23.js\"></script>"
-ok   script_tag drive false: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.2.1-turbo-8.0.23.js\" data-turbo-drive=\"false\"></script>"
+ok   script_tag default: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.2.2-turbo-8.0.23.js\"></script>"
+ok   script_tag drive false: "<script type=\"module\" src=\"/spin-turbo/spin-turbo-0.2.2-turbo-8.0.23.js\" data-turbo-drive=\"false\"></script>"
 ok   script_tag refresh on reconnect: true
-ok   script_tag custom prefix: "<script type=\"module\" src=\"/a&quot;b/spin-turbo-0.2.1-turbo-8.0.23.js\"></script>"
+ok   script_tag custom prefix: "<script type=\"module\" src=\"/a&quot;b/spin-turbo-0.2.2-turbo-8.0.23.js\"></script>"
 ok   turbo asset 200: 200
 ok   turbo asset content-type: "application/javascript; charset=utf-8"
 ok   turbo asset cache-control: "public, max-age=31536000, immutable"
