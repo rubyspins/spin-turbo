@@ -1,5 +1,3 @@
-# frozen_string_literal: true
-
 # Live-updating Notes app on Road + SpinTurbo.
 # Runs on CRuby (`ruby -Ilib examples/notes.rb`) and compiles natively with Spinel.
 #
